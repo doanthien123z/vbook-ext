@@ -1,122 +1,72 @@
 load('config.js');
+load('parse.js');
 
 function execute(url) {
-    url = url.replace(/\/$/, "");
-    var response = fetch(url, {
-        headers: {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            "Referer": BASE_URL + "/"
-        }
+    url = absUrl(url.replace(/\/$/, ""));
+    var doc = getDoc(url);
+    if (!doc) return null;
+
+    var name = doc.select(".jm-dt-title").text().trim();
+    if (!name) name = doc.select('meta[property="og:title"]').attr("content").split("|")[0].trim();
+
+    var cover = coverOf(doc.select(".jm-dt-cover__img").first());
+
+    var author = "Unknown";
+    var authorEl = doc.select('.jm-dt-meta a[href*="/author/"]').first();
+    if (authorEl) author = authorEl.text().trim();
+
+    var cats = [];
+    doc.select(".jm-dt-meta a[href*=/comic/all/]").forEach(function (a) {
+        if (a.attr("href").indexOf("/author/") === -1) cats.push(a.text().trim());
     });
 
-    if (response.ok) {
-        var doc = response.html();
+    var status = doc.select(".jm-dt-pill--st").text().trim();
+    var ongoing = status.indexOf("完结") === -1;
 
-        var name = doc.select(".dx-title h1").text().trim();
-        if (!name) name = doc.select(".truncate").first().text().trim();
+    var updated = "";
+    doc.select(".jm-dt-meta span").forEach(function (s) {
+        var t = s.text().trim();
+        if (t.indexOf("更新") !== -1) updated = t;
+    });
 
-        var imgNode = doc.select(".poster img").first();
-        var cover = "";
-        if (imgNode) {
-             cover = imgNode.attr("data-src") || imgNode.attr("src");
-        }
-        if (cover && cover.indexOf("http") === -1) cover = BASE_URL + cover;
-        if (cover) cover = "https://dt123z-bypass.takiyasha123z.workers.dev/proxy?url=" + cover;
+    var chapCount = doc.select(".jm-dt-tabn").first();
+    var chapters = chapCount ? chapCount.text().trim() : "";
+    if (!chapters) chapters = doc.select("a.jm-dt-ch").size() + "";
 
-        var author = "Unknown";
-        var divs = doc.select("div");
-        for (var i = 0; i < divs.size(); i++) {
-            var div = divs.get(i);
-            if (div.text().indexOf("作者：") !== -1) {
-                var a = div.select("a").first();
-                if (a) {
-                    author = a.text().replace(/单本/g, "").replace(/小说/g, "").trim();
-                    break;
-                }
-            }
-        }
+    var description = doc.select(".jm-dt-desc__p").html();
+    if (!description) description = doc.select('meta[property="og:description"]').attr("content");
+    if (description) description = description.replace(/<br\s*\/?>/gi, "\n").trim();
 
-        var genres = [];
+    var genres = [];
+    var tagNames = [];
+    doc.select(".jm-dt-meta a[href*=/comic/all/]").forEach(function (a) {
+        var href = a.attr("href");
+        if (href.indexOf("/author/") !== -1) return;
+        genres.push({title: a.text().trim(), input: href, script: "gen.js"});
+    });
+    doc.select("a.jm-dt-chip").forEach(function (a) {
+        var t = a.text().trim();
+        var href = a.attr("href");
+        if (!t || !href) return;
+        tagNames.push(t);
+        genres.push({title: t, input: href, script: "gen.js"});
+    });
 
-        function getLinksFromContainer(label) {
-            var listText = [];
-            var elements = doc.select("div.line-clamp-1, div.mb-1, div.mb-2"); 
-            
-            for (var i = 0; i < elements.size(); i++) {
-                var el = elements.get(i);
-                if (el.text().indexOf(label) !== -1) {
-                    var links = el.select("a");
-                    for (var j = 0; j < links.size(); j++) {
-                        var link = links.get(j);
-                        
-                        var txt = link.text().trim(); 
-                        var href = link.attr("href");
+    var detailHtml = "Tên: " + name +
+        "<br>Tác giả: " + author +
+        "<br>Thể loại: " + cats.join(", ") + (status ? " (" + status + ")" : "") +
+        "<br>Số chương: " + chapters +
+        (updated ? "<br>Cập nhật: " + updated : "") +
+        (tagNames.length > 0 ? "<br>Nhãn: " + tagNames.join(", ") : "");
 
-                        if (txt && label.indexOf(txt) === -1) {
-                            listText.push(txt);
-                            genres.push({
-                                title: txt,
-                                input: BASE_URL + href,
-                                script: "gen.js"
-                            });
-                        }
-                    }
-                    return listText.join(", ");
-                }
-            }
-            return "";
-        }
-
-        var categoryText = getLinksFromContainer("分类：");
-        if (!categoryText) categoryText = getLinksFromContainer("题材：");
-
-        var tagsText = getLinksFromContainer("标签：");
-        if (!tagsText) tagsText = getLinksFromContainer("Tags");
-
-        var latest = "Đang cập nhật";
-        var ongoing = true;
-        
-        for (var k = 0; k < divs.size(); k++) {
-            var text = divs.get(k).text();
-            if (text.indexOf("最新：") !== -1) {
-                latest = text.replace("最新：", "").trim();
-            }
-            if (text.indexOf("状态：") !== -1) {
-                ongoing = text.indexOf("连载") !== -1 || text.indexOf("Đang diễn ra") !== -1;
-            }
-        }
-
-        var description = "";
-        var introDiv = doc.select(".intro-content").first();
-        if (introDiv) {
-            description = introDiv.text().trim();
-        } else {
-             for (var m = 0; m < divs.size(); m++) {
-                 var d = divs.get(m);
-                 if (d.text().indexOf("简介：") !== -1 && d.text().length > 20) {
-                     description = d.text().replace(/.*简介：/, "").trim();
-                     break;
-                 }
-             }
-        }
-        if (!description) description = doc.select('meta[name="description"]').attr('content');
-
-        var detailHtml = "<b>Tên:</b> " + name + "<br>" +
-                         "<b>Tác giả:</b> " + author + "<br>" +
-                         "<b>Thể loại:</b> " + categoryText + "<br>" +
-                         "<b>Mới nhất:</b> " + latest + "<br>" +
-                         "<b>Thẻ:</b> " + tagsText;
-
-        return Response.success({
-            name: name,
-            cover: cover,
-            author: author,
-            description: description,
-            detail: detailHtml,
-            ongoing: ongoing,
-            genres: genres,
-            host: BASE_URL
-        });
-    }
-    return null;
+    return Response.success({
+        name: name,
+        cover: cover,
+        author: author,
+        description: description,
+        detail: detailHtml,
+        ongoing: ongoing,
+        genres: genres,
+        host: BASE_URL
+    });
 }
