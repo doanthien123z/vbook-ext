@@ -17,7 +17,6 @@ function parseList(doc) {
         if (cover && cover.indexOf("loading.svg") !== -1) cover = "";
         if (cover) {
             if (cover.indexOf("http") !== 0) cover = BASE_URL + cover;
-            cover = COVER_PROXY + cover;
         }
 
         var name = e.select(".jm-card__title, .jm-rrow__title").text().trim();

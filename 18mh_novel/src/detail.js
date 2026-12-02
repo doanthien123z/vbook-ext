@@ -37,7 +37,6 @@ function execute(url) {
         if (!cover) cover = doc.select('meta[property="og:image"]').attr('content');
         if (cover) {
             if (cover.indexOf("http") === -1) cover = BASE_URL + cover;
-            cover = COVER_PROXY + cover;
         }
         
         let description = doc.select('.jm-dt-desc__p').html();
