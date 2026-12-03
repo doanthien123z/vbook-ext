@@ -1,4 +1,5 @@
-var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+var IMG_PROXY = "https://dt123z-bypass.takiyasha123z.workers.dev/proxy?url=";
+var UA ="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 function absUrl(u) {
     if (!u) return "";
@@ -22,7 +23,9 @@ function coverOf(img) {
     if (!img) return "";
     var c = img.attr("data-src") || img.attr("src");
     if (!c || c.indexOf("loading.svg") !== -1) return "";
-    return absUrl(c);
+    c = absUrl(c);
+    if (/\/upload(_\d+)?\/upload\//.test(c)) c = IMG_PROXY + c;
+    return c;
 }
 
 function nextOf(doc) {

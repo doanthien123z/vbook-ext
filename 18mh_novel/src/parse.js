@@ -14,10 +14,7 @@ function parseList(doc) {
 
         var img = e.select("img").first();
         var cover = img ? (img.attr("data-src") || img.attr("src")) : "";
-        if (cover && cover.indexOf("loading.svg") !== -1) cover = "";
-        if (cover) {
-            if (cover.indexOf("http") !== 0) cover = BASE_URL + cover;
-        }
+        cover = imgUrl(cover);
 
         var name = e.select(".jm-card__title, .jm-rrow__title").text().trim();
         if (!name) name = e.select("h2, h3").text().trim();

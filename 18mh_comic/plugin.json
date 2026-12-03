@@ -2,7 +2,7 @@
   "metadata": {
     "name": "18MH Comic",
     "author": "doanthien123z",
-    "version": 2,
+    "version": 3,
     "source": "https://18mh.net",
     "regexp": "18mh.net/comic/.+",
     "description": "Đọc truyện tranh 18+ trên 18mh.net",

@@ -2,9 +2,7 @@ load('config.js');
 
 function coverOf(img) {
     var c = img ? (img.attr("data-src") || img.attr("src")) : "";
-    if (!c || c.indexOf("loading.svg") !== -1) return "";
-    if (c.indexOf("http") !== 0) c = BASE_URL + c;
-    return c;
+    return imgUrl(c);
 }
 
 function execute(url, page) {

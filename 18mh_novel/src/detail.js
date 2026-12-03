@@ -35,9 +35,7 @@ function execute(url) {
         let cover = doc.select('.jm-dt-cover__img').attr('data-src');
         if (!cover) cover = doc.select('.detail-page__poster-img').attr('data-src');
         if (!cover) cover = doc.select('meta[property="og:image"]').attr('content');
-        if (cover) {
-            if (cover.indexOf("http") === -1) cover = BASE_URL + cover;
-        }
+        cover = imgUrl(cover);
         
         let description = doc.select('.jm-dt-desc__p').html();
         if (!description) description = doc.select('meta[property="og:description"]').attr('content');
