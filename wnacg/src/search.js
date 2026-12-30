@@ -37,7 +37,7 @@ function execute(key, page) {
 
             if (cover) {
                 if (cover.indexOf("//") === 0) {
-                    cover = "https:" + cover;
+                    cover = "https://" + cover.replace(/^\/+/, "");
                 } else if (cover.indexOf("http") !== 0) {
                     cover = BASE_URL + cover;
                 }

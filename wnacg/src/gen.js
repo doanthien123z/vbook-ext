@@ -36,7 +36,7 @@ function execute(url, page) {
             var description = infoNode ? infoNode.text() : "";
 
             if (cover && cover.indexOf("//") === 0) {
-                cover = "https:" + cover;
+                cover = "https://" + cover.replace(/^\/+/, "");
             }
 
             if (link && link.indexOf("/") === 0) {
